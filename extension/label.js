@@ -120,7 +120,7 @@ async function load() {
         sample = { id, width, height };
         boxes = plain(info.boundingBoxes ?? []);
         before = JSON.stringify(plain(boxes));
-        $('label-name').textContent = info.filename;
+        $('label-name').textContent = inQueue ? `${info.filename} (${at + 1} of ${items.length})` : info.filename;
         $('canvas').hidden = false;
         say('');
         layout();
@@ -323,7 +323,8 @@ function render() {
     drawBoxes();
     drawPanel();
     const ready = Boolean(sample) && !working;
-    $('label-title').textContent = inQueue ? `Unlabeled image ${at + 1} of ${items.length}` : `Image ${at + 1} of ${items.length}`;
+    const left = items.filter((i) => !i.saved).length;
+    $('label-title').textContent = inQueue ? `Labeling queue (${left} unlabeled)` : `Image ${at + 1} of ${items.length}`;
     $('label-save').textContent = items[at]?.saved ? 'Update labels' : 'Save labels';
     $('label-save').disabled = $('label-delete').disabled = !ready;
     $('suggest').disabled = !ready || Boolean(items[at]?.saved);

@@ -1,7 +1,7 @@
 /* samples.js: the project gallery. Images already in Edge Impulse, with their bounding boxes. */
 import { el } from './studio.js';
 import * as project from './project.js';
-import { openImage } from './label.js';
+import { openFirstUnlabeled, openImage } from './label.js';
 import { $, bus, busy, emit, fail, isOpen, note, onClick, plural, store } from './ui.js';
 
 const PAGE = 24;
@@ -81,7 +81,7 @@ async function load() {
     $('samples').replaceChildren(...samples.map((s) => {
         const names = labelsOf(s);
         const open = el('button', { type: 'button', 'aria-label': `Label ${s.filename}` }, sampleFrame(s),
-            el('span', { class: 'cap2' }, names.length ? names.join(', ') : 'Not labeled'));
+            el('span', { class: 'cap2' }, names.length ? names.join(', ') : 'No boxes'));
         open.addEventListener('click', () => busy(open, 'project-gallery-note', () => openImage(s.id, names.length > 0, samples.map((x) => x.id))));
         return el('li', {}, open);
     }));
@@ -106,6 +106,7 @@ const turn = (by) => () => {
 };
 onClick('page-prev', 'project-gallery-note', turn(-1));
 onClick('page-next', 'project-gallery-note', turn(1));
+onClick('open-labeling', 'project-gallery-note', openFirstUnlabeled);
 $('refresh-project-gallery').addEventListener('click', () => busy($('refresh-project-gallery'), 'project-gallery-note', async () => {
     await load();
     emit('uploaded');
@@ -116,7 +117,10 @@ bus.addEventListener('project', () => {
     $('n-training').textContent = state.training;
     $('n-testing').textContent = state.testing;
     const todo = state.boxes ? state.unlabeled : undefined;
-    if (todo) note('unlabeled-hint', `${plural(todo, 'image')} not labeled. Click an image to draw its boxes.`);
+    $('n-unlabeled').textContent = todo ?? 0;
+    $('open-labeling').disabled = !todo;
+    $('open-labeling').title = todo ? `${plural(todo, 'image')} not labeled` : 'No unlabeled images';
+    if (todo) note('unlabeled-hint', `${plural(todo, 'image')} not labeled. Open the labeling queue, or click an image to draw its boxes.`);
     else note('unlabeled-hint', todo === 0 && state.training + state.testing ? 'All images are labeled. Click an image to change its boxes.' : '', 'good');
     const before = $('label-filter').value;
     $('label-filter').replaceChildren(el('option', { value: '' }, 'All labels'), el('option', { value: NOT_LABELED }, 'Not labeled'), ...state.labels.map((l) => el('option', { value: l }, l)));
