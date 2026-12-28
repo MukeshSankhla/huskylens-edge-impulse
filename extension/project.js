@@ -263,6 +263,9 @@ export const sampleInfo = async (conn, id) => (await get(conn, `/raw-data/${id}?
 export const labelQueue = async (conn) => (await get(conn, '/raw-data/label-object-detection-queue')).samples.map((s) => s.id);
 /** boxes: [{ label, x, y, width, height }] in pixels of the original image */
 export const saveBoxes = (conn, id, boundingBoxes) => post(conn, `/raw-data/${id}/bounding-boxes`, { boundingBoxes });
+export const trackObjects = async (conn, sourceSampleId, nextSampleId) => (await post(conn, '/raw-data/track-objects', { sourceSampleId, nextSampleId })).boundingBoxes;
+export const autolabel = async (conn, id, neuralNetwork) => (await post(conn, `/raw-data/${id}/autolabel`, { neuralNetwork })).results;
+export const removeSample = (conn, id) => studioJson(conn, api(conn, `/raw-data/${id}`), { method: 'DELETE' });
 export const sampleImage = async (conn, id) => (await studioFetch(conn, api(conn, `/raw-data/${id}/image`))).blob();
 
 // ---- Processing block and features

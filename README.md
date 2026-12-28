@@ -60,7 +60,7 @@ WiFi) and the camera's status. For WiFi, open **MCP Service** on the camera, swi
 | Page | What it does |
 | --- | --- |
 | Overview | Project numbers, the next step, and the results of the last trained model |
-| Data acquisition | **Project gallery** with bounding boxes. **Capture images** opens a side panel with the device gallery and live capture (WiFi), with auto split, training or test. The **Labeling queue** draws the boxes here, without opening Studio |
+| Data acquisition | **Project gallery** with bounding boxes. **Capture images** opens a side panel with the device gallery and live capture (WiFi), with auto split, training or test. Click an image to label it as in Studio: draw, move and resize boxes, undo, zoom, and label suggestions (tracking, YOLOv5, YOLO-Pro) |
 | Prepare project | What is ready and missing, **Prepare model** (once all images are labeled), image parameters, generating features, the feature explorer and on-device performance |
 | Train Model | Training settings, start and cancel, then scores, results per class, graphs and on-device performance |
 | Deployment | Uses the installer already built for the model, or builds one. Installs over USB (**Local Installation**) or by QR code (**Online Installation**) |

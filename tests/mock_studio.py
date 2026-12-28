@@ -39,7 +39,7 @@ def item(name, param, kind, default, help="", **more):
 PARAMS = [item(p["name"], p["param"], p["type"], p["value"], p.get("help", ""), **{k: p[k] for k in ("section", "showIf") if k in p})
           for p in json.loads((Path(__file__).parents[1] / "learning-block/parameters.json").read_text())["parameters"]]
 LABELED = {}
-def queue(): return [i for i in (6, 13) if i not in LABELED] if db["samples"] else []
+def queue(): return [i for i in (6, 13, 20) if i not in LABELED] if db["samples"] else []
 def sample(i, category):
     return {"id": i, "filename": f"huskylens_{i:03d}.jpg.abc", "category": category, "added": "2026-01-01T10:00:00Z", "imageDimensions": {"width": 320, "height": 320},
             "boundingBoxes": LABELED[i] if i in LABELED else PICTURES[i % len(PICTURES)][1] if i % 7 != 6 else []}
@@ -53,7 +53,7 @@ class H(BaseHTTPRequestHandler):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
         for k, v in {"Content-Length": len(data), "Access-Control-Allow-Origin": "*",
-                     "Access-Control-Allow-Headers": "x-api-key, content-type"}.items():
+                     "Access-Control-Allow-Headers": "x-api-key, content-type", "Access-Control-Allow-Methods": "GET, POST, DELETE"}.items():
             self.send_header(k, str(v))
         self.end_headers(); self.wfile.write(data)
     def do_OPTIONS(self): self.out({})
@@ -80,6 +80,9 @@ class H(BaseHTTPRequestHandler):
         if path.endswith("/bounding-boxes") and post:
             if any(b["label"] == "refuse" for b in sent["boundingBoxes"]): return self.out({"success": False, "error": "Label refused"}, 400)
             LABELED[int(path.split("/")[2])] = sent["boundingBoxes"]; print("BOXES", path, sent["boundingBoxes"], flush=True); return ok()
+        if path == "/raw-data/track-objects": return ok(boundingBoxes=[{**b, "x": b["x"] + 4} for b in LABELED.get(sent["sourceSampleId"], [])])
+        if path.endswith("/autolabel"): return ok(allLabels=["sports ball"], results=[{"label": "sports ball", "x": 40, "y": 40, "width": 60, "height": 60}, {"label": "sports ball", "x": 200, "y": 200, "width": 60, "height": 60}])
+        if self.command == "DELETE" and path.split("/")[2].isdigit(): print("DELETED", path, flush=True); LABELED[int(path.split("/")[2])] = []; return ok()
         if path.startswith("/raw-data/") and path.split("/")[2].isdigit(): return ok(sample=sample(int(path.split("/")[2]), "training"))
         if path.startswith("/dsp/"):
             if path.endswith("/metadata"): return ok(created="2026-01-01T09:00:00Z", generated=True, featureCount=307200, windowCount=db["samples"])
@@ -145,6 +148,6 @@ class H(BaseHTTPRequestHandler):
             print("upload", u.path, flush=True)
             db["testing" if "testing" in u.path or ("split" in u.path and (db["samples"] + db["testing"]) % 5 == 4) else "samples"] += 1; return ok(files=[{"success": b"filename=" in body}])
         self.out({"success": False, "error": "no such path"}, 404)
-    do_GET = do_POST = handle_any
+    do_GET = do_POST = do_DELETE = handle_any
 
 ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

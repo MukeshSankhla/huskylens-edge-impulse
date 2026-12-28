@@ -74,7 +74,7 @@ async function uploadChosen() {
     }
     const ok = names.length - failed.length;
     note('gallery-note', failed.length ? `Uploaded ${ok}. Not uploaded: ${failed.join('; ')}`
-        : `Added ${plural(ok)} to ${target}. Next, draw boxes in the labeling queue.`, failed.length ? 'bad' : 'good');
+        : `Added ${plural(ok)} to ${target}. Next, click them in the project gallery to draw their boxes.`, failed.length ? 'bad' : 'good');
 }
 
 // ---- Gallery

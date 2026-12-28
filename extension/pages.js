@@ -4,7 +4,7 @@ import * as project from './project.js';
 import { featureExplorer } from './charts.js';
 import { renderParams } from './params.js';
 import { duration, memory, metric, renderResults } from './results.js';
-import { openQueue } from './label.js';
+import { openFirstUnlabeled } from './label.js';
 import { sampleFrame } from './samples.js';
 import { $, bus, busy, emit, fail, helper, isOpen, note, onClick, onSubmit, openPage, plural, showDate, store } from './ui.js';
 
@@ -28,9 +28,9 @@ const pageButton = (page, text) => {
     button.addEventListener('click', () => openPage(page));
     return button;
 };
-function queueButton() {
+function labelButton() {
     const button = el('button', { type: 'button', class: 'plain' }, 'Label images');
-    button.addEventListener('click', openQueue);
+    button.addEventListener('click', () => openFirstUnlabeled().catch((err) => fail('prepare-note', err)));
     return button;
 }
 
@@ -62,8 +62,8 @@ function review() {
     else list.push({ level: 'good', title: `${plural(photos, 'image')} in the project` });
 
     if (photos && !boxes) list.push({ level: 'bad', title: 'The project does not use bounding boxes', text: 'YOLO11 learns from boxes around objects. Switch the project, then label the images.', action: boxesButton() });
-    else if (unlabeled) list.push({ level: 'bad', title: `${plural(unlabeled, 'image')} without boxes`, text: 'Open the labeling queue and draw a box around every object.', action: queueButton() });
-    else if (photos && !labels.length) list.push({ level: 'bad', title: 'No labels yet', text: 'Draw a box around every object in the labeling queue.', action: queueButton() });
+    else if (unlabeled) list.push({ level: 'bad', title: `${plural(unlabeled, 'image')} without boxes`, text: 'Draw a box around every object.', action: labelButton() });
+    else if (photos && !labels.length) list.push({ level: 'bad', title: 'No labels yet', text: 'Draw a box around every object.', action: labelButton() });
     else if (photos) list.push({ level: 'good', title: labels.length ? `All images labeled: ${labels.join(', ')}` : 'No images waiting for boxes' });
 
     if (photos && !testing) list.push({ level: 'warn', title: 'No test images', text: 'Without them you can\'t check the model on images it has never seen.', action: pageButton('data', 'Data acquisition') });
