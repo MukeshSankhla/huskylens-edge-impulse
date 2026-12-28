@@ -1,4 +1,4 @@
-# HuskyLens 2 for Edge Impulse
+# Edge Impulse Extension For HuskyLens 2
 
 Collect photos with a DFRobot HuskyLens 2, train YOLO11n in Edge Impulse, and install the model on the camera.
 Collecting and installing both work over USB or WiFi.
