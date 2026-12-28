@@ -4,7 +4,7 @@ import * as project from './project.js';
 import { renderParams } from './params.js';
 import { refreshProject } from './pages.js';
 import { renderResults, trainingCharts } from './results.js';
-import { $, bus, busy, fail, isOpen, note, onClick, onSubmit, showDate, sleep, store, studioLink } from './ui.js';
+import { $, bus, busy, fail, isOpen, note, onClick, onSubmit, showDate, sleep, store } from './ui.js';
 
 // Studio adds these to every custom block, so they aren't in the block's own list
 function advancedItems(keras, gpu) {
@@ -76,7 +76,6 @@ let wasRunning = false;
 async function drawPage() {
     const mine = ++run;
     const { state, trained } = store;
-    $('open-training').href = studioLink(state.learnId ? `learning/keras-object-detection/${state.learnId}` : 'create-impulse');
     const ready = Boolean(state.learnId && state.chosen);
     $('train-grid').hidden = !ready;
     if (!ready) return note('train-note', 'YOLO11 is not set up in this project yet. Go to Prepare project first.');

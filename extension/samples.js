@@ -1,7 +1,8 @@
 /* samples.js: the project gallery. Images already in Edge Impulse, with their bounding boxes. */
 import { el } from './studio.js';
 import * as project from './project.js';
-import { $, bus, busy, emit, fail, isOpen, note, onClick, plural, showDate, store, studioLink } from './ui.js';
+import { editBoxes } from './label.js';
+import { $, bus, busy, emit, fail, isOpen, note, onClick, plural, showDate, store } from './ui.js';
 
 const PAGE = 24;
 // Studio's colours for boxes, including its fixed ones for labels named after a colour
@@ -9,6 +10,7 @@ const COLOURS = ['#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#42d4f4
 const NAMED = { red: '#e6194b', yellow: '#ffe119', blue: '#4363d8', green: '#3cb44b', orange: '#f58231', pink: '#fabed4' };
 const given = new Map();
 export function labelColour(label) {
+    if (!label) return '#8898aa';
     if (!given.has(label)) given.set(label, NAMED[label.toLowerCase()] ?? COLOURS[given.size % COLOURS.length]);
     return given.get(label);
 }
@@ -25,7 +27,7 @@ export function boxElement({ label, x, y, w, h }, text = label) {
 }
 
 const images = new Map();       // sample id -> promise of a blob URL
-function imageUrl(id) {
+export function imageUrl(id) {
     if (!images.has(id)) {
         images.set(id, project.sampleImage(store.conn, id).then((blob) => URL.createObjectURL(blob)).catch((err) => {
             images.delete(id);
@@ -87,11 +89,13 @@ const reload = () => load().catch((err) => fail('project-gallery-note', err));
 function view(s) {
     const close = el('button', { type: 'button', class: 'plain' }, 'Close');
     close.addEventListener('click', () => { $('sample-view').hidden = true; });
+    const edit = el('button', { type: 'button' }, 'Edit boxes');
+    edit.addEventListener('click', () => editBoxes(s.id));
     const boxes = s.boundingBoxes ?? [];
     $('sample-view').replaceChildren(sampleFrame(s), el('div', {}, el('h4', {}, s.filename),
         el('dl', {}, ...[['Added', showDate(s.added ?? s.created)], ['Set', s.category === 'testing' ? 'Test' : 'Training'],
-            ['Boxes', boxes.length ? boxes.map((b) => `${b.label} (${b.width} × ${b.height})`).join(', ') : 'None. Draw them in the labeling queue.']]
-            .flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])), el('div', { class: 'right' }, close)));
+            ['Boxes', boxes.length ? boxes.map((b) => `${b.label} (${b.width} × ${b.height})`).join(', ') : 'None']]
+            .flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])), el('div', { class: 'right' }, close, ...(store.state?.boxes ? [edit] : []))));
     $('sample-view').hidden = false;
     $('sample-view').scrollIntoView({ block: 'nearest' });
 }
@@ -122,7 +126,7 @@ bus.addEventListener('project', () => {
     $('n-testing').textContent = state.testing;
     $('n-unlabeled').textContent = state.unlabeled ? `(${state.unlabeled})` : '';
     $('n-unlabeled').title = state.unlabeled ? `${plural(state.unlabeled)} waiting for boxes` : '';
-    $('open-labeling').href = studioLink('acquisition/training');
+    $('open-labeling').disabled = !state.boxes || state.unlabeled === 0;
     const before = $('label-filter').value;
     $('label-filter').replaceChildren(el('option', { value: '' }, 'All labels'), ...state.labels.map((l) => el('option', { value: l }, l)));
     $('label-filter').value = state.labels.includes(before) ? before : '';

@@ -170,6 +170,18 @@ dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
 .bb.low span { bottom: auto; top: 0; }
 .samples .bb span { display: none; }
 .sample-view { display: grid; grid-template-columns: minmax(0, 3fr) minmax(180px, 2fr); gap: 16px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.labeler { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
+.canvas { position: relative; cursor: crosshair; touch-action: none; user-select: none; background: #212529; margin-bottom: 6px; }
+.canvas img { display: block; width: 100%; height: 100%; }
+.canvas .bb.on { box-shadow: 0 0 0 1px #fff; }
+.corner { position: absolute; width: 14px; height: 14px; border: 2px solid var(--primary); border-radius: 50%; background: #fff; pointer-events: auto; }
+.corner.nw { left: -8px; top: -8px; cursor: nwse-resize; } .corner.ne { right: -8px; top: -8px; cursor: nesw-resize; }
+.corner.sw { left: -8px; bottom: -8px; cursor: nesw-resize; } .corner.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.labeler label > input { width: 100%; margin-bottom: 8px; }
+.box-list { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; }
+.box-list li { display: flex; gap: 6px; padding: 3px; border-left: 2px solid transparent; }
+.box-list li.on { border-left-color: var(--primary); }
+.box-list input { flex: 1; min-width: 0; }
 .pager { align-items: center; justify-content: center; }
 .bar { margin-bottom: 10px; align-items: center; }
 .bar label { display: contents; font-size: 0; }
@@ -230,12 +242,12 @@ figure { margin: 0; }
 .product img { display: block; width: 100%; height: auto; }
 .product figcaption { text-align: center; font-size: 12px; color: var(--caption); margin-top: 4px; }
 
-@media (max-width: 1080px) { .data-grid.split, .train-grid, .explorer { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1080px) { .data-grid.split, .train-grid, .explorer, .split .labeler { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); height: auto; }
   .side { width: auto; height: auto; } .side-in { min-height: 0; }
   main { padding: 14px 10px; }
-  .live, .sample-view { grid-template-columns: minmax(0, 1fr); }
+  .live, .sample-view, .labeler { grid-template-columns: minmax(0, 1fr); }
   .install > div + div { border-left: 0; padding-left: 0; }
   .two { grid-template-columns: minmax(0, 1fr); }
 }

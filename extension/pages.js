@@ -4,8 +4,9 @@ import * as project from './project.js';
 import { featureExplorer } from './charts.js';
 import { renderParams } from './params.js';
 import { duration, memory, metric, renderResults } from './results.js';
+import { openQueue } from './label.js';
 import { sampleFrame } from './samples.js';
-import { $, bus, busy, emit, fail, helper, isOpen, linkButton, note, onClick, onSubmit, openPage, plural, showDate, store } from './ui.js';
+import { $, bus, busy, emit, fail, helper, isOpen, note, onClick, onSubmit, openPage, plural, showDate, store } from './ui.js';
 
 const FEW_PHOTOS = 30;
 
@@ -27,10 +28,11 @@ const pageButton = (page, text) => {
     button.addEventListener('click', () => openPage(page));
     return button;
 };
-const asLink = (a) => {
-    a.className = 'button plain';
-    return a;
-};
+function queueButton() {
+    const button = el('button', { type: 'button', class: 'plain' }, 'Label images');
+    button.addEventListener('click', openQueue);
+    return button;
+}
 
 // ---- What is ready and what is missing
 
@@ -60,12 +62,12 @@ function review() {
     else list.push({ level: 'good', title: `${plural(photos, 'image')} in the project` });
 
     if (photos && !boxes) list.push({ level: 'bad', title: 'The project does not use bounding boxes', text: 'YOLO11 learns from boxes around objects. Switch the project, then label the images.', action: boxesButton() });
-    else if (unlabeled) list.push({ level: 'bad', title: `${plural(unlabeled, 'image')} without boxes`, text: 'In Data acquisition, open the Labeling queue and draw a box around every object.', action: asLink(linkButton('acquisition/training', 'Labeling queue')) });
-    else if (photos && !labels.length) list.push({ level: 'bad', title: 'No labels yet', text: 'Draw a box around every object in the Labeling queue.', action: asLink(linkButton('acquisition/training', 'Labeling queue')) });
+    else if (unlabeled) list.push({ level: 'bad', title: `${plural(unlabeled, 'image')} without boxes`, text: 'Open the labeling queue and draw a box around every object.', action: queueButton() });
+    else if (photos && !labels.length) list.push({ level: 'bad', title: 'No labels yet', text: 'Draw a box around every object in the labeling queue.', action: queueButton() });
     else if (photos) list.push({ level: 'good', title: labels.length ? `All images labeled: ${labels.join(', ')}` : 'No images waiting for boxes' });
 
     if (photos && !testing) list.push({ level: 'warn', title: 'No test images', text: 'Without them you can\'t check the model on images it has never seen.', action: pageButton('data', 'Data acquisition') });
-    else if (photos && !training) list.push({ level: 'bad', title: 'No training images', text: 'All images are in the test set.', action: asLink(linkButton('acquisition/testing', 'Test set')) });
+    else if (photos && !training) list.push({ level: 'bad', title: 'No training images', text: 'All images are in the test set.', action: pageButton('data', 'Data acquisition') });
     else if (photos) list.push({ level: 'good', title: `${training} training and ${testing} test images` });
 
     if (chosen) list.push({ level: 'good', title: `YOLO11 is set up for ${size} × ${size} images` });

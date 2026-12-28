@@ -5,6 +5,7 @@ import { hosted, linked, openHelper, startLink } from './link.js';
 import { startDevice } from './device.js';
 import { startData } from './data.js';
 import { startPages } from './pages.js';
+import './label.js';
 import './train.js';
 import { startDeploy } from './deploy.js';
 import { startLive } from './live.js';

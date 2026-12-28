@@ -260,6 +260,9 @@ export async function findTrained(conn) {
 export const samples = (conn, { category, limit, offset, label }) => get(conn, `/raw-data?${new URLSearchParams({
     category, limit, offset, excludeSensors: true, ...(label ? { labels: JSON.stringify([label]) } : {}) })}`);
 export const sampleInfo = async (conn, id) => (await get(conn, `/raw-data/${id}?limitPayloadValues=1`)).sample;
+export const labelQueue = async (conn) => (await get(conn, '/raw-data/label-object-detection-queue')).samples.map((s) => s.id);
+/** boxes: [{ label, x, y, width, height }] in pixels of the original image */
+export const saveBoxes = (conn, id, boundingBoxes) => post(conn, `/raw-data/${id}/bounding-boxes`, { boundingBoxes });
 export const sampleImage = async (conn, id) => (await studioFetch(conn, api(conn, `/raw-data/${id}/image`))).blob();
 
 // ---- Processing block and features

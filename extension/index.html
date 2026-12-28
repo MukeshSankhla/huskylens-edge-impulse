@@ -70,12 +70,28 @@
       <section id="page-data" aria-labelledby="t-data" hidden>
         <div class="head"><h1 id="t-data">Data acquisition</h1><button id="capture-toggle" type="button" aria-expanded="false" aria-controls="capture-panel">Capture images</button></div>
         <div id="data-grid" class="data-grid">
-          <div class="card">
+          <div id="labeler" class="card" hidden>
+            <header><h3 id="label-title">Labeling queue</h3><div class="row"><span id="label-left" class="small"></span><button id="label-close" type="button" class="plain">Close</button></div></header>
+            <div class="body labeler">
+              <div><div id="canvas" class="canvas" hidden><img id="canvas-image" alt="Image to label" draggable="false"><div id="canvas-boxes" class="boxes"></div></div>
+                <p id="label-name" class="small"></p></div>
+              <div>
+                <label>Label for new boxes <input id="label-current" list="label-names" maxlength="60" autocomplete="off" placeholder="Cat"></label>
+                <datalist id="label-names"></datalist>
+                <p class="small">Drag over an object to draw a box. Click a box to select it, then drag a corner to resize it or press Delete.</p>
+                <h4>Boxes</h4>
+                <ul id="box-list" class="box-list"></ul>
+                <p id="label-note" class="note" role="status"></p>
+                <div class="right"><button id="label-skip" type="button" class="plain">Skip</button><button id="label-save" type="button">Save &amp; next</button></div>
+              </div>
+            </div>
+          </div>
+          <div id="gallery-card" class="card">
             <header><h3>Project gallery</h3>
               <div class="row">
                 <div class="seg" role="group" aria-label="Dataset"><button type="button" data-set="training" aria-pressed="true">Training <span id="n-training"></span></button><button type="button" data-set="testing" aria-pressed="false">Test <span id="n-testing"></span></button></div>
                 <select id="label-filter" aria-label="Label"><option value="">All labels</option></select>
-                <a id="open-labeling" class="button plain" target="ei-studio">Labeling queue <span id="n-unlabeled"></span></a>
+                <button id="open-labeling" type="button" class="plain">Labeling queue <span id="n-unlabeled"></span></button>
                 <button id="refresh-project-gallery" type="button" class="plain">Refresh</button>
               </div>
             </header>
@@ -220,7 +236,7 @@
       </section>
 
       <section id="page-train" aria-labelledby="t-train" hidden>
-        <div class="head"><h1 id="t-train">Train Model</h1><div class="row"><button id="refresh-train" type="button" class="plain">Refresh</button><a id="open-training" class="button plain" target="ei-studio">Open in Studio</a></div></div>
+        <div class="head"><h1 id="t-train">Train Model</h1><div class="row"><button id="refresh-train" type="button" class="plain">Refresh</button></div></div>
         <p id="train-note" class="note" role="status"></p>
         <div id="train-grid" class="train-grid" hidden>
           <div class="card"><header><h3>Neural Network settings</h3></header><div class="body">

@@ -1,5 +1,5 @@
 /* ui.js: small helpers shared by all pages. */
-import { describeError, el } from './studio.js';
+import { describeError } from './studio.js';
 import { hosted, linked, request } from './link.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -154,7 +154,3 @@ export class LiveView {
         if (message) this.empty.textContent = message;
     }
 }
-
-export const studioLink = (path) => `${store.conn.studioHost}/studio/${store.conn.projectId}/${path}`;
-// Studio's frame doesn't let the page change Studio's own tab, so all these links share one other tab
-export const linkButton = (path, text) => el('a', { class: 'button plain', href: studioLink(path), target: 'ei-studio' }, text);

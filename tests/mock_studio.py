@@ -38,9 +38,11 @@ def item(name, param, kind, default, help="", **more):
     return {"name": name, "param": param, "type": kind, "defaultValue": default, "help": help, "readonly": False, "shouldShow": True, "required": True, "showClickToSet": False, **more}
 PARAMS = [item(p["name"], p["param"], p["type"], p["value"], p.get("help", ""), **{k: p[k] for k in ("section", "showIf") if k in p})
           for p in json.loads((Path(__file__).parents[1] / "learning-block/parameters.json").read_text())["parameters"]]
+LABELED = {}
+def queue(): return [i for i in (6, 13) if i not in LABELED] if db["samples"] else []
 def sample(i, category):
     return {"id": i, "filename": f"huskylens_{i:03d}.jpg.abc", "category": category, "added": "2026-01-01T10:00:00Z", "imageDimensions": {"width": 320, "height": 320},
-            "boundingBoxes": PICTURES[i % len(PICTURES)][1] if i % 7 != 6 else []}
+            "boundingBoxes": LABELED[i] if i in LABELED else PICTURES[i % len(PICTURES)][1] if i % 7 != 6 else []}
 if MODE in ("trained", "training", "failed"):
     db.update(trained=MODE == "trained", testing=8, labeling="object_detection", samples=33, keras={"visualLayers": [{"type": "transfer_organization", "organizationModelId": 55 if MODE == "trained" else 9572}]},
               impulse={"inputBlocks": [{"id": 1, "type": "image", "imageWidth": 320, "imageHeight": 320}], "dspBlocks": [{"id": 2, "type": "image"}],
@@ -75,6 +77,9 @@ class H(BaseHTTPRequestHandler):
             if "labels" in q: found = [f for f in found if any(b["label"] in json.loads(q["labels"][0]) for b in f["boundingBoxes"])]
             return ok(samples=found[at:at + n], totalCount=len(found))
         if path.startswith("/raw-data/") and path.endswith("/image"): return self.out(PICTURES[int(path.split("/")[2]) % len(PICTURES)][0])
+        if path.endswith("/bounding-boxes") and post:
+            if any(b["label"] == "refuse" for b in sent["boundingBoxes"]): return self.out({"success": False, "error": "Label refused"}, 400)
+            LABELED[int(path.split("/")[2])] = sent["boundingBoxes"]; print("BOXES", path, sent["boundingBoxes"], flush=True); return ok()
         if path.startswith("/raw-data/") and path.split("/")[2].isdigit(): return ok(sample=sample(int(path.split("/")[2]), "training"))
         if path.startswith("/dsp/"):
             if path.endswith("/metadata"): return ok(created="2026-01-01T09:00:00Z", generated=True, featureCount=307200, windowCount=db["samples"])
@@ -85,7 +90,8 @@ class H(BaseHTTPRequestHandler):
                            **({"performance": {"latency": 12, "ram": 4096}} if db["features"] else {})},
                       config=[{"group": "Image", "items": [item("Color depth", "channels", "select", "RGB", "Whether to use grayscale or RGB.", value=db["config"]["channels"], selectOptions=[{"value": "RGB", "selected": True}, {"value": "Grayscale", "selected": False}])]}])
         if path == "/raw-data/count": return ok(count=db["samples" if "training" in u.query else "testing"])
-        if path == "/raw-data/label-object-detection-queue/count": return ok(samplesCount=2)
+        if path == "/raw-data/label-object-detection-queue/count": return ok(samplesCount=len(queue()))
+        if path == "/raw-data/label-object-detection-queue": return ok(samples=[{"id": i} for i in queue()])
         if path == "/transfer-learning-models":
             return ok(transferLearningModels=[{"name": "FOMO"}] + ([] if MODE in ("noblock", "late", "trained", "training", "failed", "resize", "foreign") else [{"name": NAME, "organizationModelId": 77}]))
         if path == "/impulse/blocks": return ok(dspBlocks=[{"type": "raw", "latestImplementationVersion": 1}, {"type": "image", "latestImplementationVersion": 1}])
