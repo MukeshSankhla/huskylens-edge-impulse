@@ -1,0 +1,7 @@
+nncase==2.10.0
+numpy
+opencv-python-headless
+Pillow
+PyYAML
+onnx
+tomlkit

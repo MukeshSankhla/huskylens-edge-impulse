@@ -1,0 +1,4 @@
+__pycache__/
+.ei-block-config*
+.vercel/
+PLAN.md

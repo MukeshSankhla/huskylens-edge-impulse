@@ -1,0 +1,29 @@
+# Publishes extension/ to GitHub Pages. Turn it on under Settings > Pages > Source: GitHub Actions.
+name: GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # Pages can't send headers, so the security policy goes into the page
+      - run: sed -i "s|<meta charset=\"utf-8\">|&<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\"><meta name=\"referrer\" content=\"no-referrer\">|" extension/index.html && grep -q Content-Security-Policy extension/index.html
+        env:
+          CSP: "default-src 'self'; base-uri 'self'; connect-src 'self' http://localhost:8080 https://studio.edgeimpulse.com https://ingestion.edgeimpulse.com; form-action 'self'; img-src 'self' data: blob:; object-src 'none'; script-src 'self'; style-src 'self'"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: extension
+      - id: deploy
+        uses: actions/deploy-pages@v4

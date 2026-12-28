@@ -1,0 +1,72 @@
+{
+    "version": 1,
+    "type": "machine-learning",
+    "info": {
+        "name": "YOLO11n for HuskyLens V2",
+        "description": "Trains Ultralytics YOLO11n object detection and saves the files needed to install the model on a DFRobot HuskyLens V2. RGB images only, at 224x224, 320x320 or 640x640.",
+        "operatesOn": "object_detection",
+        "indRequiresGpu": false,
+        "imageInputScaling": "0..1",
+        "objectDetectionLastLayer": "yolov11-abs"
+    },
+    "parameters": [
+        {
+            "name": "Number of training cycles",
+            "value": "50",
+            "type": "int",
+            "help": "Number of epochs to train for.",
+            "param": "epochs"
+        },
+        {
+            "name": "Automatic learning rate",
+            "value": "true",
+            "type": "boolean",
+            "help": "Let YOLO choose the optimizer and learning rate for this dataset.",
+            "param": "auto-learning-rate"
+        },
+        {
+            "name": "Learning rate",
+            "value": "0.001",
+            "type": "float",
+            "help": "Step size for the AdamW optimizer. Used when the automatic learning rate is off.",
+            "param": "learning-rate",
+            "showIf": {
+                "parameter": "auto-learning-rate",
+                "operator": "eq",
+                "value": "false"
+            }
+        },
+        {
+            "name": "Data augmentation",
+            "value": "true",
+            "type": "boolean",
+            "help": "Randomly change colours, position, scale and direction of the training images, and combine them.",
+            "param": "data-augmentation",
+            "section": "augmentation"
+        },
+        {
+            "name": "Batch size",
+            "value": "16",
+            "type": "int",
+            "help": "Lower this if training runs out of memory.",
+            "param": "batch-size",
+            "section": "advanced"
+        },
+        {
+            "name": "Early stopping",
+            "value": "100",
+            "type": "int",
+            "help": "Stop when the scores have not improved for this many training cycles.",
+            "param": "patience",
+            "section": "advanced"
+        },
+        {
+            "name": "Frozen layers",
+            "value": "0",
+            "type": "int",
+            "help": "Keep this many of the first layers as they were pretrained. 10 can help with very few images.",
+            "param": "freeze",
+            "section": "advanced"
+        }
+    ]
+}
