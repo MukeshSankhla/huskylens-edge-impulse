@@ -45,6 +45,14 @@ const unsaved = () => Boolean(sample) && JSON.stringify(plain(kept())) !== befor
 
 // ---- Dialogs. The browser's own are switched off inside Studio.
 
+// Each question is answered by the press itself. The dialog's "close" event comes a frame later, when the next question may be open.
+let answer;
+function reply(yes) {
+    const done = answer, input = $('ask-input');
+    answer = undefined;
+    $('ask').close();
+    done?.(yes ? (input.hidden ? true : input.value.trim() || undefined) : undefined);
+}
 /** Resolves to the text (or true, without a field), or undefined when cancelled. */
 function ask({ title, text, ok, value, danger }) {
     const dialog = $('ask'), input = $('ask-input'), typed = value !== undefined;
@@ -55,16 +63,38 @@ function ask({ title, text, ok, value, danger }) {
     input.hidden = !typed;
     input.value = value ?? '';
     const names = [...new Set([...(store.state?.labels ?? []), ...boxes.map((b) => b.label)])];
-    $('label-names').replaceChildren(...names.map((n) => el('option', { value: n })));
-    dialog.returnValue = '';
-    dialog.showModal();
+    // Every label, whatever is in the field: a browser's own list would only show the ones that match it
+    $('ask-labels').hidden = !typed || !names.length;
+    $('ask-labels').replaceChildren(...names.map((n) => {
+        const dot = el('span', { class: 'dot' });
+        dot.style.background = labelColour(n);
+        const pick = el('button', { type: 'button', ...(n === value ? { class: 'on' } : {}) }, dot, n);
+        pick.addEventListener('click', () => {
+            input.value = n;
+            reply(true);
+        });
+        return pick;
+    }));
+    answer?.(undefined);
+    if (!dialog.open) dialog.showModal();
     if (typed) input.select();
-    return new Promise((resolve) => dialog.addEventListener('close', () => {
-        const yes = dialog.returnValue === 'ok';
-        resolve(yes ? (typed ? input.value.trim() || undefined : true) : undefined);
-    }, { once: true }));
+    return new Promise((resolve) => { answer = resolve; });
 }
-$('ask-cancel').addEventListener('click', () => $('ask').close());
+// The arrow keys go from the field into the list and through it
+$('ask').addEventListener('keydown', (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key], list = [$('ask-input'), ...$('ask-labels').children];
+    const from = list.indexOf(document.activeElement);
+    if (!step || from < 0 || $('ask-labels').hidden) return;
+    event.preventDefault();
+    list[Math.min(list.length - 1, Math.max(0, from + step))].focus();
+});
+$('ask-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    reply(true);
+});
+$('ask-cancel').addEventListener('click', () => reply(false));
+$('ask').addEventListener('cancel', () => reply(false));                    // the Escape key
+$('ask').addEventListener('close', () => { if (!$('ask').open) answer?.(undefined); });
 
 const leave = async () => !unsaved() || ask({ title: 'Unsaved changes', text: 'You have unsaved changes for this image. Are you sure you want to continue without saving?', ok: 'Yes' });
 

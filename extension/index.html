@@ -385,12 +385,12 @@
 </template>
 <script type="module" src="app.js"></script>
   <dialog id="ask" aria-labelledby="ask-title">
-    <form method="dialog">
+    <form id="ask-form">
       <h3 id="ask-title"></h3>
       <p id="ask-text"></p>
-      <input id="ask-input" list="label-names" maxlength="60" autocomplete="off" aria-labelledby="ask-text">
-      <datalist id="label-names"></datalist>
-      <div class="right"><button id="ask-cancel" type="button" class="plain">Cancel</button><button id="ask-ok" value="ok"></button></div>
+      <input id="ask-input" maxlength="60" autocomplete="off" aria-labelledby="ask-text">
+      <div id="ask-labels" class="ask-labels" role="group" aria-label="Labels in this project"></div>
+      <div class="right"><button id="ask-cancel" type="button" class="plain">Cancel</button><button id="ask-ok" type="submit"></button></div>
     </form>
   </dialog>
 </body>
