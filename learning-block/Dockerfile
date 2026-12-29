@@ -10,7 +10,10 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Training jobs may have no network access, so fetch the weights at build time.
-RUN curl -fL -o yolo11n.pt https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt
+# mobile_sam.pt traces the outlines for segmentation.
+RUN curl -fL -O https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt \
+         -O https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-seg.pt \
+         -O https://github.com/ultralytics/assets/releases/download/v8.4.0/mobile_sam.pt
 
 COPY train.py ./
 ENTRYPOINT ["python3", "-u", "train.py"]

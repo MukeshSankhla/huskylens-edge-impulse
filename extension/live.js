@@ -3,7 +3,7 @@ import * as project from './project.js';
 import { el } from './studio.js';
 import { $, bus, busy, fail, helper, isOpen, LiveView, note, query, send, store } from './ui.js';
 import { activity, liveProblem, liveReady, needLive } from './device.js';
-import { boxElement } from './samples.js';
+import { boxElement, outlineElement } from './samples.js';
 
 let loaded;             // which model the helper has ready: { key, classes }
 
@@ -70,7 +70,7 @@ export class LivePanel {
 
     draw({ boxes, ms }) {
         const percent = (b) => `${Math.round(b.score * 100)}%`;
-        this.boxes.replaceChildren(...boxes.map((b) => boxElement(b, `${b.label} ${percent(b)}`)));
+        this.boxes.replaceChildren(...boxes.filter((b) => b.outline).map(outlineElement), ...boxes.map((b) => boxElement(b, `${b.label} ${percent(b)}`)));
         this.found.replaceChildren(...(boxes.length ? boxes.map((b) => el('tr', {}, el('td', {}, b.label), el('td', { class: 'num' }, percent(b))))
             : [el('tr', {}, el('td', { colspan: 2 }, 'Nothing above the threshold'))]));
         const now = performance.now();

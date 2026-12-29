@@ -32,8 +32,8 @@ function draw(pick) {
     $('deploy-main').hidden = !trained && !packages.length;
     const select = $('model-pick');
     const wanted = pick ?? (picked ? select.value : undefined);
-    const option = (p) => el('option', { value: p.file }, `${p.app.replaceAll('_', ' ')} (${p.classes.join(', ')}) · ${new Date(p.built * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`);
-    select.replaceChildren(...(trained ? [el('option', { value: NEW }, `Build new: ${trained.manifest.classes.join(', ')} (${trained.manifest.size} × ${trained.manifest.size})`)] : []), ...packages.map(option));
+    const option = (p) => el('option', { value: p.file }, `${p.app.replaceAll('_', ' ')} (${p.classes.join(', ')})${/-YOLO11n-seg-/.test(p.file) ? ' · segmentation' : ''} · ${new Date(p.built * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`);
+    select.replaceChildren(...(trained ? [el('option', { value: NEW }, `Build new: ${trained.manifest.classes.join(', ')} (${trained.manifest.size} × ${trained.manifest.size}${trained.manifest.task === 'segment' ? ', segmentation' : ''})`)] : []), ...packages.map(option));
     const values = [...select.options].map((o) => o.value);
     select.value = values.includes(wanted) ? wanted : bestPackage()?.file ?? values[0] ?? '';
     show();

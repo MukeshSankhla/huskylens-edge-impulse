@@ -17,6 +17,8 @@ VENDOR = Path(__file__).with_name("vendor") / "onnx2kmodel"
 sys.path.insert(0, str(VENDOR))
 import data_preparation as dp  # noqa: E402
 
+# task: (name in the file name, the camera's program for it, extra settings)
+TASKS = {"detect": ("det", "object-detection-detector", ()), "segment": ("seg", "object-segmentation-segment", ("msk_thres",))}
 LANGUAGES = ["en", "zh-CN", "zh-TW", "fr", "ko", "es", "pt-BR", "ja"]
 ALLOWED = re.compile(r"best\.onnx|data\.yaml|(images|labels)/train/[\w-]+\.(jpg|txt)")
 MAX_UNPACKED = 500 * 1024 * 1024
@@ -50,10 +52,11 @@ def build(bundle, app_name, out_dir, threshold=0.6, log=print):
         source, model_in, model_out = work / "src", work / "model_input", work / "model_output"
         unpack(bundle, source)
         info = dp.prepare_yolo_source(source, model_in, source / "best.onnx")
-        if (info["series"], info["task"]) != ("YOLO11n", "detect") or info["size"] not in dp.SUPPORTED_SIZES:
-            raise ValueError(f"Not a YOLO11n detection model for HuskyLens: {info['series']}, {info['task']}, {info['size']}")
-        labels = dp.validate_training_source("detect", Path(info["train_dir"]), info["names"])
-        picked = dp.sample_calibration_images("detect", info["names"], info["train_dir"], labels, model_in)
+        if info["series"] != "YOLO11n" or info["task"] not in TASKS or info["size"] not in dp.SUPPORTED_SIZES:
+            raise ValueError(f"Not a YOLO11n detection or segmentation model for HuskyLens: {info['series']}, {info['task']}, {info['size']}")
+        task, (short, program, extra) = info["task"], TASKS[info["task"]]
+        labels = dp.validate_training_source(task, Path(info["train_dir"]), info["names"])
+        picked = dp.sample_calibration_images(task, info["names"], info["train_dir"], labels, model_in)
         log(f"Calibrating with {picked['selected']} images")
 
         names = info["name_list"]
@@ -61,15 +64,15 @@ def build(bundle, app_name, out_dir, threshold=0.6, log=print):
         (work / "dump").mkdir()
         conf = {"conf": {
             "application": application,
-            "defconfig": {"conf_thres": threshold, "det_thres": threshold, "nms_thres": 0.2},
+            "defconfig": {"conf_thres": threshold, "det_thres": threshold, "nms_thres": 0.2, **dict.fromkeys(extra, threshold)},
             "infer_isp": {"format": "BG3P", "channel": 3, "width": 864, "height": 486},
             "fps_limit": 15,
-            "model_info": [{"name": "object-detection-detector", "filename": f"{application}.kmodel"}],
+            "model_info": [{"name": program, "filename": f"{application}.kmodel"}],
             "model_attach": {"classes": {"en": names, "zh-CN": names, "zh-TW": names}}}}
         desc = {"desc": {
             "application_name": dict.fromkeys(LANGUAGES, app_name),
             "application_title": dict.fromkeys(LANGUAGES, app_name),
-            "base_model": "yolo11n-det", "stream": True, "version": "0.2"}}
+            "base_model": f"yolo11n-{short}", "stream": True, "version": "0.2"}}
         for filename, content in (("conf.json", conf), ("desc.json", desc)):
             (model_out / filename).write_text(json.dumps(content, ensure_ascii=False, indent=4), encoding="utf-8")
         shutil.copy(VENDOR / "icon.png", model_out / "icon.png")
@@ -77,7 +80,7 @@ def build(bundle, app_name, out_dir, threshold=0.6, log=print):
         toml = work / "kmodel_conf.toml"      # convertor.py rewrites this file
         shutil.copy(VENDOR / "kmodel_conf.toml", toml)
 
-        base = f"{application}-YOLO11n-det-{info['size'][0]}"
+        base = f"{application}-YOLO11n-{short}-{info['size'][0]}"
         log("Converting for the K230 chip (this can take a few minutes)")
         # nncase asks for .NET 7; let it use a newer installed runtime
         env = {**os.environ, "DOTNET_ROLL_FORWARD": "Major", "PYTHONUTF8": "1"}

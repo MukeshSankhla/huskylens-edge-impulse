@@ -7,7 +7,7 @@ Collecting and installing both work over USB or WiFi.
 | --- | --- |
 | `extension/` | The page shown inside Edge Impulse Studio |
 | `helper/` | Runs on your PC: talks to the camera over USB or WiFi, and converts the model |
-| `learning-block/` | Edge Impulse custom learning block that trains YOLO11n |
+| `learning-block/` | Edge Impulse custom learning block that trains YOLO11n detection or segmentation |
 | `tests/` | Mock camera, mock Edge Impulse API, helper checks, synthetic data, K230 simulator check |
 
 Needs Windows, Python 3.13, a .NET runtime (7 or later), and a USB data cable or the HuskyLens WiFi module.
@@ -71,6 +71,17 @@ WiFi) and the camera's status. For WiFi, open **MCP Service** on the camera, swi
 The training settings come from `learning-block/parameters.json`. After changing them, run `edge-impulse-blocks push`
 again in `learning-block/`. Until then the app shows the settings of the version you pushed last.
 
+## Detection or segmentation
+
+On **Train Model**, choose **Model type**. Detection gives a box around each object. Segmentation gives its outline.
+
+You label with boxes for both. Edge Impulse has no outlines, so for segmentation the training block first traces each object
+inside its box with MobileSAM. After training, **Outlines used for training** shows examples to check. If an outline is wrong, draw that box
+closer to the object and train again. Tracing makes training take longer.
+
+Edge Impulse's own pages (Model testing, performance) only know boxes, so they get the box part of a segmentation model.
+The camera and Live classification use the whole model.
+
 On-device performance is Edge Impulse's estimate for the project's target device, not for HuskyLens 2.
 
 Good to know:
@@ -103,4 +114,4 @@ uploaded to Edge Impulse are never touched.
 ## Licences
 
 `helper/vendor/onnx2kmodel` is DFRobot's converter (MIT). `extension/studio.js` is from Edge Impulse's examples
-(BSD-3-Clause-Clear). `extension/open-sans.woff2` is Open Sans (SIL Open Font License). Ultralytics YOLO, including the weights in `helper/sample.zip`, is AGPL-3.0: check its terms before using this in a closed product.
+(BSD-3-Clause-Clear). `extension/open-sans.woff2` is Open Sans (SIL Open Font License). Ultralytics YOLO, including the weights in `helper/sample.zip`, is AGPL-3.0, and MobileSAM (downloaded when the training block is built) is Apache-2.0: check its terms before using this in a closed product.

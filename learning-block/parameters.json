@@ -3,13 +3,24 @@
     "type": "machine-learning",
     "info": {
         "name": "YOLO11n for HuskyLens V2",
-        "description": "Trains Ultralytics YOLO11n object detection and saves the files needed to install the model on a DFRobot HuskyLens V2. RGB images only, at 224x224, 320x320 or 640x640.",
+        "description": "Trains Ultralytics YOLO11n object detection or instance segmentation and saves the files needed to install the model on a DFRobot HuskyLens V2. RGB images only, at 224x224, 320x320 or 640x640.",
         "operatesOn": "object_detection",
         "indRequiresGpu": false,
         "imageInputScaling": "0..1",
         "objectDetectionLastLayer": "yolov11-abs"
     },
     "parameters": [
+        {
+            "name": "Model type",
+            "value": "detect",
+            "type": "select",
+            "valid": [
+                { "label": "Detection", "value": "detect" },
+                { "label": "Segmentation", "value": "segment" }
+            ],
+            "help": "Detection gives a box around each object, segmentation gives its outline. You still label with boxes: the outlines are traced from them before training, which makes training take longer.",
+            "param": "task"
+        },
         {
             "name": "Number of training cycles",
             "value": "50",

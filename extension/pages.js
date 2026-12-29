@@ -234,6 +234,7 @@ function drawOverview() {
     ] : [['Status', 'Not created yet']]);
     terms('model-info', [
         ['Model', state.chosen ? 'YOLO11n for HuskyLens 2' : 'Not prepared yet'],
+        ...(trained ? [['Model type', trained.manifest.task === 'segment' ? 'Instance segmentation (outlines)' : 'Object detection (boxes)']] : []),
         ...(state.chosen && state.cycles ? [['Training cycles', state.cycles]] : []),
         ...(state.chosen && state.batch ? [['Batch size', state.batch]] : []),
         ['Trained', trained ? (trained.meta?.created ? showDate(trained.meta.created) : 'Yes') : 'Not yet'],

@@ -16,13 +16,26 @@ export function labelColour(label) {
 export const onDark = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((sum, v, i) => sum + v * [0.299, 0.587, 0.114][i], 0) < 130;
 
 /** One box. x, y, w and h are fractions of the picture. */
-export function boxElement({ label, x, y, w, h }, text = label) {
+export function boxElement({ label, x, y, w, h, outline }, text = label) {
     const colour = labelColour(label);
     const tag = el('span', {}, text);
     const box = el('div', { class: y < 0.08 ? 'bb low' : 'bb' }, tag);
-    Object.assign(box.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, borderColor: colour });
+    Object.assign(box.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, borderColor: outline ? 'transparent' : colour });
     Object.assign(tag.style, { background: colour, color: onDark(colour) ? '#fff' : '#212529' });
     return box;
+}
+
+/** The outline of one object, as a drawing over the whole picture. */
+export function outlineElement({ label, outline }) {
+    const make = (tag, attributes) => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+        return node;
+    };
+    const drawing = make('svg', { class: 'outline', viewBox: '0 0 1 1', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const colour = labelColour(label);
+    drawing.append(make('polygon', { points: outline.map((p) => p.join(',')).join(' '), fill: colour, stroke: colour, 'vector-effect': 'non-scaling-stroke' }));
+    return drawing;
 }
 
 const images = new Map();       // sample id -> promise of a blob URL

@@ -1,4 +1,5 @@
 """Fake Edge Impulse Studio for local tests. Serves learning block output from a folder.
+A training.log in that folder replaces the made-up training output.
 
     python tests/mock_studio.py <custom_data folder> [port] [empty|other|noblock|late|trained|resize|foreign|training|failed]
 
@@ -25,18 +26,23 @@ if MODE in ("resize", "foreign"):
               impulse={"inputBlocks": [{"id": 1, "type": "image", "imageWidth": 96, "imageHeight": 96, "createdBy": "createImpulse"}], "dspBlocks": [{"id": 2, "type": "image", "input": 1}],
                        "learnBlocks": [{"id": 3, "type": "keras-object-detection", "name": "Object detection", "dsp": [2]}]})
 BORN = time.time()
+def as_box(row):        # a segmentation label is a class and an outline: give the box around it
+    if len(row) == 5: return row
+    xs, ys = ([float(v) for v in row[i::2]] for i in (1, 2))
+    return [row[0], (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, max(xs) - min(xs), max(ys) - min(ys)]
 PICTURES = []           # images and YOLO labels from the trained bundle, used as project samples
 if (DATA / "huskylens.zip").is_file():
     with zipfile.ZipFile(DATA / "huskylens.zip") as z:
         for n in sorted(z.namelist()):
             if n.startswith("images/train/"):
-                boxes = [l.split() for l in z.read(n.replace("images", "labels").replace(".jpg", ".txt")).decode().splitlines()]
+                boxes = [as_box(l.split()) for l in z.read(n.replace("images", "labels").replace(".jpg", ".txt")).decode().splitlines()]
                 PICTURES.append((z.read(n), [{"label": ["red ball", "blue box"][int(b[0])], "x": round((float(b[1]) - float(b[3]) / 2) * 320), "y": round((float(b[2]) - float(b[4]) / 2) * 320),
                                               "width": round(float(b[3]) * 320), "height": round(float(b[4]) * 320)} for b in boxes]))
 db.update(features=MODE in ("trained", "training"), config={"channels": "RGB"})
 def item(name, param, kind, default, help="", **more):
     return {"name": name, "param": param, "type": kind, "defaultValue": default, "help": help, "readonly": False, "shouldShow": True, "required": True, "showClickToSet": False, **more}
-PARAMS = [item(p["name"], p["param"], p["type"], p["value"], p.get("help", ""), **{k: p[k] for k in ("section", "showIf") if k in p})
+PARAMS = [item(p["name"], p["param"], p["type"], p["value"], p.get("help", ""), **{k: p[k] for k in ("section", "showIf") if k in p},
+               **({"selectOptions": [{"value": v["value"], "optionLabel": v["label"]} for v in p["valid"]]} if "valid" in p else {}))
           for p in json.loads((Path(__file__).parents[1] / "learning-block/parameters.json").read_text())["parameters"]]
 LABELED = {}
 def queue(): return [i for i in (6, 13, 20) if i not in LABELED] if db["samples"] else []
@@ -129,6 +135,7 @@ class H(BaseHTTPRequestHandler):
                      + "      ".join(f"{t * (1 - 1 / (i + .5) ** .7):.3f}" for t in (.96, .93, .98, .85)) + "\n" for i in range(1, (step if "901" in path else 50) + 1)]
             if "900" in path: lines += ["\x1b[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% 2/2\n", "                   all         30         40      0.957      0.925      0.981      0.844\n",
                                         "              red ball         20         20      0.947          1      0.995      0.871\n", "              blue box         20         20      0.967       0.85      0.967      0.817\n", "Speed: 0.1ms preprocess\n", "Done. Open the HuskyLens extension to install this model.\n"]
+            if (DATA / "training.log").is_file(): lines = (DATA / "training.log").read_text(encoding="utf-8").splitlines(keepends=True)[-1000:]
             return ok(stdout=[{"created": f"2026-01-01T10:{i // 60:02d}:{i % 60:02d}Z", "data": l} for i, l in enumerate(lines)][::-1], totalCount=len(lines))
         if path == "/jobs/generate-features" or path in [f"/jobs/train/keras/{i}" for i in learn]:
             job = len(db["jobs"]) + 1; db["jobs"][job] = (time.time(), "train" in path, sent.get("customParameters")); return ok(id=job)

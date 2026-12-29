@@ -196,22 +196,30 @@ export async function waitForJob(conn, jobId, onLog = () => {}) {
 }
 export const cancelJob = (conn, jobId) => post(conn, `/jobs/${jobId}/cancel`);
 
+// Segmentation prints four scores for the boxes and then four for the outlines. The last four are the ones to show.
+const lastFour = (text) => text.trim().split(/\s+/).slice(-4).map(Number);
+
 /** Losses and scores for each training cycle that is still in YOLO's output. */
 function readHistory(log) {
     const cycles = new Map();
     let current;
+    let losses = ['box', 'cls', 'dfl'];
     for (const line of log.split('\n')) {
-        // "  12/50   0G   1.234   2.345   1.456   22   320: 100%", with one column for each loss
-        const row = line.match(/^\s*(\d+)\/\d+\s+[\d.]+G\s+([\d.]+)\s+([\d.]+)(?:\s+([\d.]+)\s+\d+\s+\d+:)?/);
+        // "  Epoch   GPU_mem   box_loss   seg_loss   cls_loss   dfl_loss   Instances   Size" names the columns of
+        // "  12/50   0G   1.234   0.345   2.345   1.456   22   320: 100%"
+        const head = line.match(/^\s*Epoch\s+GPU_mem\s+(.+?)\s+Instances/);
+        if (head) losses = head[1].split(/\s+/).map((name) => name.replace('_loss', ''));
+        const row = line.match(/^\s*(\d+)\/\d+\s+[\d.]+G((?:\s+[\d.]+)+)/);
         if (row) {
-            current = { cycle: Number(row[1]), box: Number(row[2]), cls: Number(row[3]), dfl: row[4] === undefined ? undefined : Number(row[4]) };
+            const values = row[2].trim().split(/\s+/).map(Number);
+            current = { cycle: Number(row[1]), ...Object.fromEntries(losses.map((name, i) => [name, values[i]])) };
             cycles.set(current.cycle, current);
             continue;
         }
-        const all = line.match(/^\s*all\s+\d+\s+\d+\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$/);
+        const all = line.match(/^\s*all\s+\d+\s+\d+((?:(?:\s+[\d.]+){4}){1,2})\s*$/);
         // The table after the last cycle is the final check of the best model, not another cycle
         if (all && current && current.map50 === undefined) {
-            [current.precision, current.recall, current.map50, current.map] = all.slice(1).map(Number);
+            [current.precision, current.recall, current.map50, current.map] = lastFour(all[1]);
         }
     }
     return [...cycles.values()];
@@ -222,9 +230,10 @@ function readScores(log) {
     const table = log.slice(log.lastIndexOf('mAP50-95')).split('\n').slice(1);
     const rows = [];
     for (const line of table) {
-        const m = line.match(/^\s*(.+?)\s+(\d+)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$/);
+        const m = line.match(/^\s*(.+?)\s+(\d+)\s+(\d+)((?:(?:\s+[\d.]+){4}){1,2})\s*$/);
         if (!m) break;
-        const [images, objects, precision, recall, map50, map] = m.slice(2).map(Number);
+        const [images, objects] = [Number(m[2]), Number(m[3])];
+        const [precision, recall, map50, map] = lastFour(m[4]);
         rows.push({ name: m[1].trim(), images, objects, precision, recall, map50, map });
     }
     return log.includes('mAP50-95') ? rows : [];
@@ -299,6 +308,10 @@ const OUR_PARAMETERS = [
 ];
 export const saveTraining = (conn, learnId, settings) => post(conn, `/training/keras/${learnId}`, settings);
 export const startTraining = async (conn, learnId, settings) => (await post(conn, `/jobs/train/keras/${learnId}`, settings)).id;
+
+/** Pictures with the outlines our block traced for segmentation. */
+export const outlineSheet = async (conn, { learnId, manifest }) =>
+    (await studioFetch(conn, customData(conn, learnId, `read?path=${encodeURIComponent(manifest.outlines)}`))).blob();
 
 export async function downloadTrained(conn, { learnId, manifest }) {
     return (await studioFetch(conn, customData(conn, learnId, `read?path=${encodeURIComponent(manifest.file)}`))).blob();

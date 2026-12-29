@@ -1,6 +1,8 @@
 /* results.js: the results of a training, laid out like Studio's own "Model" panel. */
 import { el } from './studio.js';
 import { lineChart } from './charts.js';
+import * as project from './project.js';
+import { store } from './ui.js';
 
 const ICONS = {
     chart: 'M4 4v16h16M7 15l4-4 3 3 5-6', target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', list: 'M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5',
@@ -29,7 +31,7 @@ export function trainingCharts(history = [], graphs = []) {
             series: g.data.filter((s) => s.values.length).map((s) => ({ name: s.title, points: s.values.map((v, i) => [i + 1, v]) })) }));
     }
     const series = (names) => names.map(([name, key]) => ({ name, points: history.filter((h) => h[key] !== undefined).map((h) => [h.cycle, h[key]]) })).filter((s) => s.points.length);
-    const loss = series([['Box loss', 'box'], ['Class loss', 'cls'], ['DFL loss', 'dfl']]);
+    const loss = series([['Box loss', 'box'], ['Outline loss', 'seg'], ['Class loss', 'cls'], ['DFL loss', 'dfl']]);
     const score = series([['mAP@50', 'map50'], ['mAP@50-95', 'map'], ['Precision', 'precision'], ['Recall', 'recall']]);
     return [...(loss.length ? [lineChart({ title: 'Training loss', series: loss })] : []), ...(score.length ? [lineChart({ title: 'Validation scores', series: score })] : [])];
 }
@@ -44,19 +46,32 @@ export function renderResults(root, { trained, job, target }) {
     const log = job && !job.failed && !job.running ? job : undefined;
     const all = log?.classes.find((c) => c.name === 'all');
     const parts = [];
+    const segment = manifest.task === 'segment';
+    const set = segment ? '(outlines, validation set)' : '(validation set)';
     const studioMap = chosen?.additionalMetrics?.find((m) => m.name === 'mAP@[IoU=50]');
-    parts.push(heading('Last training performance', '(validation set)', true), el('div', { class: 'metrics' },
-        metric('mAP@50', two(studioMap?.fullPrecisionValue ?? manifest.map50), 'chart', 'info'),
+    parts.push(heading('Last training performance', set, true), el('div', { class: 'metrics' },
+        metric('mAP@50', two(segment ? manifest.mask_map50 : studioMap?.fullPrecisionValue ?? manifest.map50), 'chart', 'info'),
         ...(all ? [metric('Precision', two(all.precision), 'target', 'success'), metric('Recall', two(all.recall), 'list', 'primary')] : [])));
     if (chosen?.additionalMetrics?.length) {
-        parts.push(heading('Metrics', '(validation set)'), table(['Metric', 'Value'], chosen.additionalMetrics.map((m) => [m.name, m.value])));
+        parts.push(heading('Metrics', segment ? '(boxes, validation set)' : set), table(['Metric', 'Value'], chosen.additionalMetrics.map((m) => [m.name, m.value])));
     }
     const rows = (log?.classes ?? []).filter((c) => c.name !== 'all');
     // With one class YOLO only prints the "all" row, which is that class
     if (all && !rows.length && manifest.classes.length === 1) rows.push({ ...all, name: manifest.classes[0] });
     if (rows.length) {
-        parts.push(heading('Results per class', '(validation set)'), table(['Class', 'Images', 'Objects', 'Precision', 'Recall', 'mAP@50', 'mAP@50-95'],
+        parts.push(heading('Results per class', set), table(['Class', 'Images', 'Objects', 'Precision', 'Recall', 'mAP@50', 'mAP@50-95'],
             rows.map((c) => [c.name, c.images, c.objects, two(c.precision), two(c.recall), two(c.map50), two(c.map)])));
+    }
+    if (manifest.outlines) {
+        const sheet = el('img', { class: 'outlines', alt: 'Training images with the outline of each object' });
+        const problem = el('p', { class: 'small' }, 'These outlines were traced from your boxes. If one is wrong, draw its box closer to the object and train again.');
+        trained.sheet ??= project.outlineSheet(store.conn, trained).then((blob) => URL.createObjectURL(blob));
+        trained.sheet.then((url) => { sheet.src = url; }).catch(() => {
+            trained.sheet = undefined;
+            sheet.remove();
+            problem.textContent = 'The pictures of the outlines could not be loaded.';
+        });
+        parts.push(heading('Outlines used for training', '(examples)'), sheet, problem);
     }
     const charts = trainingCharts(log?.history, meta?.tensorboardGraphs);
     if (charts.length) parts.push(heading('Training graphs', ''), el('div', { class: 'charts' }, ...charts));
